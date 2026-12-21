@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Les quantifieurs — Application Interactive (16:9)</title>
+  <style>
+    :root {
+      --purple-dark: #6b21a8;
+      --purple-main: #7e22ce;
+      --purple-light: #f3e8ff;
+      --purple-border: #d8b4fe;
+      --pink-accent: #d946ef;
+
+      --peach-bg: #fde4d8;
+      --peach-border: #f3bfa8;
+      --peach-text: #c2410c;
+
+      --blue-bg: #dceeff;
+      --blue-border: #a5ccf0;
+      --blue-text: #0369a1;
+
+      --green-bg: #e2f0d9;
+      --green-border: #b3d69d;
+      --green-text: #15803d;
+
+      --bg-outer: #1e1b2e;
+      --card-bg: #f4eef7;
+      --text-main: #1f2937;
+      --text-muted: #4b5563;
+      --white: #ffffff;
+
+      --ok-bg: #dcfce7;
+      --ok-border: #22c55e;
+      --ok-text: #166534;
+
+      --err-bg: #fee2e2;
+      --err-border: #ef4444;
+      --err-text: #991b1b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at top, #2e2648 0%, var(--bg-outer) 100%);
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-main);
+    }
+
+    /* Conteneur STRICT 16:9 sans scroll */
+    #app-stage {
+      width: min(100vw, 177.7778vh);
+      height: min(56.25vw, 100vh);
+      background: var(--card-bg);
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      /* Échelle de base proportionnelle à la largeur de la scène */
+      font-size: clamp(11px, 1.35vw, 22px);
+    }
+
+    /* Header compact */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.7% 2.2%;
+      background: linear-gradient(90deg, var(--purple-dark), var(--purple-main));
+      color: var(--white);
+      height: 10%;
+      flex-shrink: 0;
+      gap: 1em;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.7em;
+      white-space: nowrap;
+    }
+
+    .brand-badge {
+      background: rgba(255, 255, 255, 0.18);
+      padding: 0.25em 0.65em;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 1.2em;
+      letter-spacing: 0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.72em;
+      opacity: 0.92;
+      font-weight: 500;
+    }
+
+    /* Navigation par onglets */
+    .tabs {
+      display: flex;
+      gap: 0.45em;
+      background: rgba(0, 0, 0, 0.18);
+      padding: 0.25em;
+      border-radius: 12px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.9);
+      padding: 0.42em 0.9em;
+      border-radius: 9px;
+      font-size: 0.8em;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .tab-btn.active {
+      background: var(--white);
+      color: var(--purple-dark);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Zone principale des vues */
+    .main-content {
+      flex: 1;
+      padding: 1.2% 2.2% 1.2%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .view {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Bandeau d'introduction de vue */
+    .view-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.65em;
+      gap: 1em;
+      flex-shrink: 0;
+    }
+
+    .lesson-intro {
+      display: flex;
+      align-items: center;
+      gap: 0.5em;
+      font-size: 0.95em;
+      font-weight: 600;
+      color: #2d1b3d;
+    }
+
+    .lesson-intro .arrow {
+      color: var(--purple-main);
+      font-size: 1.2em;
+      line-height: 1;
+    }
+
+    .lesson-intro .highlight {
+      color: #c026d3;
+      font-weight: 800;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5em;
+    }
+
+    .action-btn {
+      border: none;
+      padding: 0.42em 0.9em;
+      border-radius: 10px;
+      font-size: 0.78em;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35em;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-purple {
+      background: var(--purple-main);
+      color: var(--white);
+    }
+    .btn-purple:hover { background: var(--purple-dark); }
+
+    .btn-light {
+      background: var(--white);
+      color: var(--purple-dark);
+      border: 2px solid var(--purple-border);
+    }
+    .btn-light:hover { background: var(--purple-light); }
+
+    .btn-green {
+      background: #16a34a;
+      color: var(--white);
+    }
+    .btn-green:hover { background: #15803d; }
+
+    /* ===============================
+       VUE 1 : LEÇON INTERACTIVE
+       =============================== */
+    /* Styles conservés pour les tableaux réutilisés dans le tri */
+    .table-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    table.quant-table {
+      width: 100%;
+      height: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: fixed;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 6px 20px rgba(107, 33, 168, 0.12);
+    }
+
+    .quant-table th,
+    .quant-table td {
+      border: 2px solid #9e7bb5;
+      padding: 0.55em 0.85em;
+      vertical-align: middle;
+    }
+
+    .quant-table thead th {
+      background: #efe5f7;
+      color: #2e1065;
+      font-size: 0.96em;
+      font-weight: 800;
+      height: 14%;
+      text-align: left;
+    }
+
+    .quant-table thead th.corner-cell {
+      background: transparent;
+      border-top: none;
+      border-left: none;
+      width: 28%;
+    }
+
+    .quant-table tbody th.row-label {
+      text-align: left;
+      font-size: 0.92em;
+      font-weight: 600;
+      line-height: 1.25;
+      color: #1f2937;
+    }
+
+    .row-peach th, .row-peach td { background: var(--peach-bg); }
+    .row-blue th, .row-blue td { background: var(--blue-bg); }
+    .row-green th, .row-green td { background: var(--green-bg); }
+
+    .row-peach { height: 22%; }
+    .row-blue { height: 42%; }
+    .row-green { height: 22%; }
+
+    .cell-interactive {
+      position: relative;
+      cursor: pointer;
+      transition: filter 0.15s ease;
+    }
+
+    .cell-interactive:hover {
+      filter: brightness(0.97);
+    }
+
+    .cell-content {
+      display: flex;
+      flex-direction: column;
+      gap: 0.32em;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .cell-interactive.hidden-cell .cell-content {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.96);
+    }
+
+    .cell-mask {
+      display: none;
+      position: absolute;
+      inset: 0.45em;
+      border-radius: 10px;
+      border: 2px dashed rgba(107, 33, 168, 0.45);
+      background: rgba(255, 255, 255, 0.72);
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.85em;
+      color: var(--purple-dark);
+      gap: 0.35em;
+    }
+
+    .cell-interactive.hidden-cell .cell-mask {
+      display: flex;
+    }
+
+    /* Pastilles cliquables pour TTS */
+    .speak-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35em;
+      font-size: 0.96em;
+      padding: 0.12em 0.45em;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.55);
+      width: fit-content;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+
+    .speak-line:hover {
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      transform: translateX(3px);
+    }
+
+    .speak-line.speaking {
+      background: #fef08a !important;
+      box-shadow: 0 0 0 2px #eab308;
+    }
+
+    .speaker-icon {
+      font-size: 0.78em;
+      opacity: 0.65;
+    }
+
+    .q-peach { color: var(--peach-text); font-weight: 800; font-style: italic; }
+    .q-blue { color: var(--blue-text); font-weight: 800; font-style: italic; }
+    .q-green { color: var(--green-text); font-weight: 800; font-style: italic; }
+    .noun-note { color: #374151; font-size: 0.88em; font-weight: 500; }
+
+    /* Notes * et ** en bas de tableau */
+    .notes-bar {
+      margin-top: 0.55em;
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 0.6em;
+      flex-shrink: 0;
+    }
+
+    .note-pill {
+      background: var(--white);
+      border-left: 5px solid var(--purple-main);
+      border-radius: 10px;
+      padding: 0.4em 0.75em;
+      font-size: 0.67em;
+      line-height: 1.28;
+      color: #374151;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .note-pill:hover {
+      background: #faf5ff;
+      transform: translateY(-1px);
+    }
+
+    .note-pill strong {
+      color: var(--purple-dark);
+    }
+
+    /* Modale d'agrandissement des notes */
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(30, 27, 46, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      backdrop-filter: blur(3px);
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 1.3em 1.6em;
+      width: 68%;
+      max-width: 780px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      border-top: 6px solid var(--purple-main);
+    }
+
+    .modal-card h3 {
+      color: var(--purple-dark);
+      font-size: 1.15em;
+      margin-bottom: 0.55em;
+    }
+
+    .modal-card p {
+      font-size: 0.92em;
+      line-height: 1.45;
+      margin-bottom: 0.6em;
+      color: #1f2937;
+    }
+
+    .modal-example {
+      background: var(--purple-light);
+      padding: 0.55em 0.85em;
+      border-radius: 10px;
+      font-size: 0.88em;
+      margin-bottom: 0.85em;
+    }
+
+    /* ===============================
+       VUE 2 : TRIE LES QUANTIFIEURS
+       =============================== */
+    .sort-layout {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6em;
+      min-height: 0;
+    }
+
+    .chip-bank {
+      background: var(--white);
+      border: 2px dashed var(--purple-border);
+      border-radius: 14px;
+      padding: 0.55em 0.8em;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5em;
+      min-height: 14%;
+      flex-shrink: 0;
+    }
+
+    .bank-empty-msg {
+      font-size: 0.82em;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .q-chip {
+      background: linear-gradient(135deg, #7e22ce, #6b21a8);
+      color: var(--white);
+      padding: 0.35em 0.8em;
+      border-radius: 999px;
+      font-size: 0.84em;
+      font-weight: 800;
+      font-style: italic;
+      cursor: grab;
+      box-shadow: 0 3px 8px rgba(107, 33, 168, 0.25);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3em;
+    }
+
+    .q-chip:hover {
+      transform: translateY(-2px);
+    }
+
+    .q-chip.selected {
+      background: linear-gradient(135deg, #eab308, #ca8a04);
+      color: #1f2937;
+      box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.45);
+      transform: scale(1.06);
+    }
+
+    .q-chip.correct {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      box-shadow: 0 2px 6px rgba(21, 128, 61, 0.35);
+    }
+
+    .q-chip.wrong {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      box-shadow: 0 2px 6px rgba(185, 28, 28, 0.35);
+      animation: shake 0.3s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    .sort-table-wrap {
+      flex: 1;
+      min-height: 0;
+    }
+
+    .drop-zone {
+      min-height: 3.1em;
+      height: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-content: center;
+      align-items: center;
+      justify-content: center;
+      gap: 0.42em;
+      padding: 0.35em;
+      border-radius: 10px;
+      border: 2px dashed rgba(107, 33, 168, 0.25);
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+
+    .drop-zone.drag-over {
+      border-color: var(--purple-main);
+      background: rgba(255, 255, 255, 0.65);
+      transform: scale(1.01);
+    }
+
+    .drop-hint {
+      font-size: 0.72em;
+      color: rgba(55, 65, 81, 0.55);
+      font-weight: 600;
+      pointer-events: none;
+    }
+
+    .sort-feedback {
+      font-size: 0.85em;
+      font-weight: 700;
+      color: var(--purple-dark);
+      background: var(--white);
+      padding: 0.3em 0.8em;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+
+    /* ===============================
+       VUE 3 : ENTRAÎNEMENT (QUIZ)
+       =============================== */
+    .quiz-shell {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--white);
+      border-radius: 16px;
+      padding: 1.1em 1.5em;
+      box-shadow: 0 8px 24px rgba(107, 33, 168, 0.12);
+      min-height: 0;
+    }
+
+    .quiz-top {
+      display: flex;
+      align-items: center;
+      gap: 1em;
+      flex-shrink: 0;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 0.65em;
+      background: #e9d5ff;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--purple-main), var(--pink-accent));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .quiz-stats {
+      font-size: 0.82em;
+      font-weight: 800;
+      color: var(--purple-dark);
+      white-space: nowrap;
+    }
+
+    .quiz-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.85em;
+      padding: 0.5em 0;
+    }
+
+    .quiz-clue {
+      font-size: 0.8em;
+      font-weight: 700;
+      padding: 0.3em 0.9em;
+      border-radius: 999px;
+      background: var(--purple-light);
+      color: var(--purple-dark);
+    }
+
+    .quiz-sentence {
+      font-size: 1.55em;
+      font-weight: 700;
+      color: #111827;
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    .blank-slot {
+      display: inline-block;
+      min-width: 4.5em;
+      border-bottom: 4px solid var(--purple-main);
+      color: var(--purple-main);
+      padding: 0 0.25em;
+      margin: 0 0.12em;
+      font-style: italic;
+    }
+
+    .blank-slot.filled-ok {
+      color: var(--ok-text);
+      border-bottom-color: var(--ok-border);
+    }
+
+    .blank-slot.filled-err {
+      color: var(--err-text);
+      border-bottom-color: var(--err-border);
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.7em;
+      width: 100%;
+      max-width: 92%;
+    }
+
+    .opt-btn {
+      border: 3px solid var(--purple-border);
+      background: #faf5ff;
+      color: var(--purple-dark);
+      border-radius: 14px;
+      padding: 0.65em 0.4em;
+      font-size: 1.02em;
+      font-weight: 800;
+      font-style: italic;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      background: var(--purple-main);
+      color: var(--white);
+      border-color: var(--purple-main);
+      transform: translateY(-2px);
+    }
+
+    .opt-btn:disabled {
+      cursor: default;
+      opacity: 0.78;
+    }
+
+    .opt-btn.is-correct {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+      opacity: 1 !important;
+      transform: scale(1.03);
+    }
+
+    .opt-btn.is-wrong {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+      opacity: 1 !important;
+    }
+
+    .quiz-feedback-bar {
+      min-height: 2.8em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1em;
+      padding: 0.5em 0.9em;
+      border-radius: 12px;
+      background: #f3f4f6;
+      font-size: 0.86em;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .quiz-feedback-bar.ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 2px solid var(--ok-border);
+    }
+
+    .quiz-feedback-bar.err {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border: 2px solid var(--err-border);
+    }
+
+    /* Écran final du quiz */
+    .quiz-end {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75em;
+      text-align: center;
+    }
+
+    .score-circle {
+      width: 4.2em;
+      height: 4.2em;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--purple-main), var(--pink-accent));
+      color: var(--white);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8em;
+      font-weight: 900;
+      box-shadow: 0 10px 25px rgba(126, 34, 206, 0.3);
+    }
+
+    .quiz-end h2 {
+      font-size: 1.45em;
+      color: var(--purple-dark);
+    }
+
+    .quiz-end p {
+      font-size: 0.95em;
+      color: var(--text-muted);
+      max-width: 70%;
+    }
+
+    /* ===============================
+       VUE 3 : TRADUCTION (A1+ / A2)
+       =============================== */
+    .trans-shell {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--white);
+      border-radius: 16px;
+      padding: 1em 1.5em;
+      box-shadow: 0 8px 24px rgba(107, 33, 168, 0.12);
+      min-height: 0;
+    }
+
+    .trans-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65em;
+      padding: 0.25em 0;
+    }
+
+    .trans-prompt-label {
+      font-size: 0.78em;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--purple-main);
+      background: var(--purple-light);
+      padding: 0.25em 0.85em;
+      border-radius: 999px;
+    }
+
+    .trans-fr-sentence {
+      font-size: 1.55em;
+      font-weight: 800;
+      color: #111827;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .trans-hint-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6em;
+      flex-wrap: wrap;
+    }
+
+    .trans-hint-box {
+      display: none;
+      background: #fef9c3;
+      border: 2px solid #facc15;
+      color: #713f12;
+      padding: 0.35em 0.9em;
+      border-radius: 10px;
+      font-size: 0.82em;
+      font-weight: 600;
+    }
+
+    .trans-hint-box.open {
+      display: inline-block;
+    }
+
+    .trans-input-group {
+      display: flex;
+      align-items: center;
+      gap: 0.6em;
+      width: 100%;
+      max-width: 88%;
+    }
+
+    .trans-input {
+      flex: 1;
+      font-size: 1.12em;
+      font-weight: 600;
+      padding: 0.58em 0.9em;
+      border-radius: 12px;
+      border: 3px solid var(--purple-border);
+      background: #faf5ff;
+      color: #111827;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .trans-input:focus {
+      border-color: var(--purple-main);
+      background: var(--white);
+      box-shadow: 0 0 0 4px rgba(126, 34, 206, 0.15);
+    }
+
+    .trans-input.is-ok {
+      border-color: var(--ok-border);
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .trans-input.is-err {
+      border-color: var(--err-border);
+      background: var(--err-bg);
+      color: var(--err-text);
+    }
+
+    .trans-actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6em;
+      flex-wrap: wrap;
+    }
+
+    .trans-expected {
+      font-size: 0.88em;
+      font-weight: 700;
+      color: var(--purple-dark);
+      background: var(--purple-light);
+      padding: 0.3em 0.85em;
+      border-radius: 10px;
+      display: none;
+    }
+
+    .trans-expected.visible {
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-stage">
+    <!-- Barre supérieure -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-badge">Les quantifieurs</span>
+        <span class="brand-sub">Anglais • Collège (TNI / VPI)</span>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="sort">🧩 Trie les quantifieurs</button>
+        <button class="tab-btn" data-tab="quiz">🎯 Entraînement (12)</button>
+        <button class="tab-btn" data-tab="trans">✍️ Traduction (10)</button>
+      </nav>
+    </header>
+
+    <main class="main-content">
+      <!-- ==================== VUE 1 : TRI ==================== -->
+      <section id="view-sort" class="view active">
+        <div class="view-header">
+          <div class="lesson-intro">
+            <span class="arrow">➜</span>
+            <span>Classe chaque quantifieur par <strong>glisser-déposer</strong> ou <strong>clic</strong> dans la bonne case.</span>
+          </div>
+          <div class="controls-row">
+            <span id="sort-feedback" class="sort-feedback">Score : 0 / 12</span>
+            <button id="sort-check-btn" class="action-btn btn-green">✔️ Vérifier</button>
+            <button id="sort-reset-btn" class="action-btn btn-light">🔄 Réinitialiser</button>
+          </div>
+        </div>
+
+        <div class="sort-layout">
+          <div id="chip-bank" class="chip-bank" data-zone="bank">
+            <!-- Étiquettes générées par JS -->
+          </div>
+
+          <div class="sort-table-wrap">
+            <table class="quant-table">
+              <thead>
+                <tr>
+                  <th class="corner-cell"></th>
+                  <th>avec un nom dénombrable* pluriel</th>
+                  <th>avec un nom indénombrable</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="row-peach">
+                  <th class="row-label"><strong>Petite</strong> quantité<br /><small>(un peu de, quelques)</small></th>
+                  <td>
+                    <div class="drop-zone" data-zone="small-count">
+                      <span class="drop-hint">Déposer ici (1 étiquette)</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="drop-zone" data-zone="small-uncount">
+                      <span class="drop-hint">Déposer ici (1 étiquette)</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr class="row-blue">
+                  <th class="row-label"><strong>Grande</strong> quantité<br /><small>(beaucoup de)</small></th>
+                  <td>
+                    <div class="drop-zone" data-zone="large-count">
+                      <span class="drop-hint">Déposer ici (5 étiquettes)</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="drop-zone" data-zone="large-uncount">
+                      <span class="drop-hint">Déposer ici (3 étiquettes)</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr class="row-green">
+                  <th class="row-label">Quantité <strong>indéterminée</strong></th>
+                  <td>
+                    <div class="drop-zone" data-zone="indef-count">
+                      <span class="drop-hint">Déposer ici (1 étiquette)</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="drop-zone" data-zone="indef-uncount">
+                      <span class="drop-hint">Déposer ici (1 étiquette)</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VUE 3 : QUIZ ==================== -->
+      <section id="view-quiz" class="view">
+        <div class="quiz-shell">
+          <div class="quiz-top">
+            <span id="quiz-counter" class="quiz-stats">Question 1 / 12</span>
+            <div class="progress-track">
+              <div id="quiz-progress" class="progress-fill"></div>
+            </div>
+            <span id="quiz-score" class="quiz-stats">Score : 0</span>
+          </div>
+
+          <div id="quiz-body" class="quiz-body">
+            <span id="quiz-clue" class="quiz-clue">Indice : ...</span>
+            <div id="quiz-sentence" class="quiz-sentence">...</div>
+            <div id="quiz-options" class="options-grid"></div>
+          </div>
+
+          <div id="quiz-end" class="quiz-end">
+            <div id="final-score-circle" class="score-circle">0/12</div>
+            <h2 id="final-title">Bravo !</h2>
+            <p id="final-message">Tu maîtrises bien les quantifieurs.</p>
+            <div class="controls-row">
+              <button id="quiz-restart-btn" class="action-btn btn-purple" style="font-size: 0.95em; padding: 0.6em 1.2em;">🔄 Recommencer</button>
+              <button id="quiz-to-trans-btn" class="action-btn btn-light" style="font-size: 0.95em; padding: 0.6em 1.2em;">✍️ Aller à la traduction</button>
+            </div>
+          </div>
+
+          <div id="quiz-feedback-bar" class="quiz-feedback-bar">
+            <span id="quiz-feedback-text">Choisis la bonne réponse pour compléter la phrase.</span>
+            <button id="quiz-next-btn" class="action-btn btn-purple" style="display: none;">Suivant ➜</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VUE 3 : TRADUCTION (A1+ / A2) ==================== -->
+      <section id="view-trans" class="view">
+        <div class="trans-shell">
+          <div class="quiz-top">
+            <span id="trans-counter" class="quiz-stats">Phrase 1 / 10</span>
+            <div class="progress-track">
+              <div id="trans-progress" class="progress-fill"></div>
+            </div>
+            <span id="trans-score" class="quiz-stats">Score : 0</span>
+          </div>
+
+          <div id="trans-body" class="trans-body">
+            <span class="trans-prompt-label">Traduire en anglais (A1+ / A2)</span>
+            <div id="trans-fr-sentence" class="trans-fr-sentence">...</div>
+
+            <div class="trans-hint-row">
+              <button id="trans-hint-btn" class="action-btn btn-light">💡 Voir les indices</button>
+              <div id="trans-hint-box" class="trans-hint-box"></div>
+            </div>
+
+            <div class="trans-input-group">
+              <input id="trans-input" class="trans-input" type="text" placeholder="Écris ta traduction en anglais ici..." autocomplete="off" spellcheck="false" />
+              <button id="trans-check-btn" class="action-btn btn-green" style="font-size: 0.92em; padding: 0.65em 1.1em;">✔️ Vérifier</button>
+            </div>
+
+            <div class="trans-actions-row">
+              <button id="trans-speak-btn" class="action-btn btn-light">🔊 Écouter la réponse</button>
+              <button id="trans-reveal-btn" class="action-btn btn-light">👁️ Voir la réponse</button>
+              <button id="trans-voice-btn" class="action-btn btn-light" title="Changer d'accent">Accent : en-GB</button>
+            </div>
+
+            <div id="trans-expected" class="trans-expected"></div>
+          </div>
+
+          <div id="trans-end" class="quiz-end">
+            <div id="trans-final-circle" class="score-circle">0/10</div>
+            <h2 id="trans-final-title">Bravo !</h2>
+            <p id="trans-final-message">Tu sais bien utiliser les quantifieurs en anglais.</p>
+            <div class="controls-row">
+              <button id="trans-restart-btn" class="action-btn btn-purple" style="font-size: 0.95em; padding: 0.6em 1.2em;">🔄 Recommencer</button>
+              <button id="trans-to-sort-btn" class="action-btn btn-light" style="font-size: 0.95em; padding: 0.6em 1.2em;">🧩 Retour au tri</button>
+            </div>
+          </div>
+
+          <div id="trans-feedback-bar" class="quiz-feedback-bar">
+            <span id="trans-feedback-text">Saisis ta traduction puis clique sur « Vérifier » (ou appuie sur Entrée).</span>
+            <button id="trans-next-btn" class="action-btn btn-purple" style="display: none;">Suivant ➜</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      /* =========================================================
+         1. NAVIGATION PAR ONGLETS
+         ========================================================= */
+      const tabBtns = document.querySelectorAll(".tab-btn");
+      const views = document.querySelectorAll(".view");
+
+      function switchTab(tabName) {
+        tabBtns.forEach(btn => btn.classList.toggle("active", btn.dataset.tab === tabName));
+        views.forEach(v => v.classList.toggle("active", v.id === `view-${tabName}`));
+      }
+
+      tabBtns.forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      /* =========================================================
+         2. SYNTHÈSE VOCALE (PARTAGÉE)
+         ========================================================= */
+      let currentLang = "en-GB";
+
+      function speakText(text) {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = currentLang;
+        utter.rate = 0.92;
+        window.speechSynthesis.speak(utter);
+      }
+
+      /* =========================================================
+         3. VUE 1 : TRIE LES QUANTIFIEURS (Drag & Drop + Clic)
+         ========================================================= */
+      const sortItems = [
+        { id: "s1", label: "a few", target: "small-count" },
+        { id: "s2", label: "a little", target: "small-uncount" },
+        { id: "s3", label: "many", target: "large-count" },
+        { id: "s4", label: "a lot of", target: "large-count" },
+        { id: "s5", label: "lots of", target: "large-count" },
+        { id: "s6", label: "most", target: "large-count" },
+        { id: "s7", label: "tons of", target: "large-count" },
+        { id: "s8", label: "much", target: "large-uncount" },
+        { id: "s9", label: "a lot of", target: "large-uncount" },
+        { id: "s10", label: "tons of", target: "large-uncount" },
+        { id: "s11", label: "some", target: "indef-count" },
+        { id: "s12", label: "some", target: "indef-uncount" }
+      ];
+
+      const chipBank = document.getElementById("chip-bank");
+      const dropZones = document.querySelectorAll("#view-sort .drop-zone");
+      const sortFeedback = document.getElementById("sort-feedback");
+      let selectedChip = null;
+
+      function shuffle(arr) {
+        return [...arr].sort(() => Math.random() - 0.5);
+      }
+
+      function updateHints() {
+        dropZones.forEach(z => {
+          const hint = z.querySelector(".drop-hint");
+          if (hint) hint.style.display = z.querySelectorAll(".q-chip").length > 0 ? "none" : "inline";
+        });
+        const remaining = chipBank.querySelectorAll(".q-chip").length;
+        let msg = chipBank.querySelector(".bank-empty-msg");
+        if (remaining === 0) {
+          if (!msg) {
+            msg = document.createElement("span");
+            msg.className = "bank-empty-msg";
+            msg.textContent = "Toutes les étiquettes sont placées ! Clique sur « Vérifier ».";
+            chipBank.appendChild(msg);
+          }
+        } else if (msg) {
+          msg.remove();
+        }
+      }
+
+      function clearStatusClasses(chip) {
+        chip.classList.remove("correct", "wrong", "selected");
+      }
+
+      function placeChipInZone(chip, zone) {
+        clearStatusClasses(chip);
+        selectedChip = null;
+        zone.appendChild(chip);
+        updateHints();
+      }
+
+      function initSortGame() {
+        chipBank.innerHTML = "";
+        dropZones.forEach(z => {
+          z.querySelectorAll(".q-chip").forEach(c => c.remove());
+        });
+        selectedChip = null;
+        sortFeedback.textContent = `Score : 0 / ${sortItems.length}`;
+
+        shuffle(sortItems).forEach(item => {
+          const chip = document.createElement("div");
+          chip.className = "q-chip";
+          chip.textContent = item.label;
+          chip.draggable = true;
+          chip.dataset.id = item.id;
+          chip.dataset.label = item.label;
+          chip.dataset.target = item.target;
+
+          // Clic-sélection
+          chip.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (selectedChip === chip) {
+              chip.classList.remove("selected");
+              selectedChip = null;
+            } else {
+              document.querySelectorAll(".q-chip.selected").forEach(c => c.classList.remove("selected"));
+              chip.classList.add("selected");
+              selectedChip = chip;
+            }
+          });
+
+          // Drag & Drop
+          chip.addEventListener("dragstart", (e) => {
+            e.dataTransfer.setData("text/plain", item.id);
+            selectedChip = chip;
+          });
+
+          chipBank.appendChild(chip);
+        });
+
+        updateHints();
+      }
+
+      // Zones de dépôt (tableau + banque)
+      [...dropZones, chipBank].forEach(zone => {
+        zone.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          zone.classList.add("drag-over");
+        });
+        zone.addEventListener("dragleave", () => {
+          zone.classList.remove("drag-over");
+        });
+        zone.addEventListener("drop", (e) => {
+          e.preventDefault();
+          zone.classList.remove("drag-over");
+          const id = e.dataTransfer.getData("text/plain");
+          const chip = document.querySelector(`.q-chip[data-id="${id}"]`);
+          if (chip) placeChipInZone(chip, zone);
+        });
+        zone.addEventListener("click", () => {
+          if (selectedChip) placeChipInZone(selectedChip, zone);
+        });
+      });
+
+      document.getElementById("sort-check-btn").addEventListener("click", () => {
+        let score = 0;
+        const allChips = document.querySelectorAll("#view-sort .q-chip");
+
+        // Vérification intelligente (les doublons comme "a lot of", "tons of", "some" sont acceptés dans les deux colonnes concernées)
+        const allowedZonesByLabel = {
+          "a few": ["small-count"],
+          "a little": ["small-uncount"],
+          "many": ["large-count"],
+          "most": ["large-count"],
+          "lots of": ["large-count"],
+          "much": ["large-uncount"],
+          "a lot of": ["large-count", "large-uncount"],
+          "tons of": ["large-count", "large-uncount"],
+          "some": ["indef-count", "indef-uncount"]
+        };
+
+        allChips.forEach(chip => {
+          chip.classList.remove("correct", "wrong", "selected");
+          const parentZone = chip.closest("[data-zone]").dataset.zone;
+          if (parentZone === "bank") return;
+          const allowed = allowedZonesByLabel[chip.dataset.label] || [];
+          if (allowed.includes(parentZone)) {
+            chip.classList.add("correct");
+            score++;
+          } else {
+            chip.classList.add("wrong");
+          }
+        });
+
+        sortFeedback.textContent = score === sortItems.length
+          ? `🎉 Parfait ! ${score} / ${sortItems.length}`
+          : `Score : ${score} / ${sortItems.length}`;
+      });
+
+      document.getElementById("sort-reset-btn").addEventListener("click", initSortGame);
+      initSortGame();
+
+      /* =========================================================
+         4. VUE 3 : ENTRAÎNEMENT (12 QUESTIONS)
+         ========================================================= */
+      const quizQuestions = [
+        {
+          clue: "Nom indénombrable + petite quantité",
+          sentence: "Add ___ rice to the soup, please.",
+          options: ["a few", "a little", "many", "most"],
+          answer: "a little",
+          explain: "« rice » est indénombrable et il s'agit d'une petite quantité → a little."
+        },
+        {
+          clue: "Nom dénombrable pluriel + petite quantité",
+          sentence: "The chef used ___ spices to cook the curry.",
+          options: ["a little", "much", "a few", "tons of"],
+          answer: "a few",
+          explain: "« spices » est dénombrable pluriel + petite quantité → a few."
+        },
+        {
+          clue: "Nom dénombrable pluriel + grande quantité",
+          sentence: "There are ___ tourists in Paris every summer.",
+          options: ["many", "much", "a little", "some"],
+          answer: "many",
+          explain: "« tourists » est dénombrable pluriel + grande quantité → many."
+        },
+        {
+          clue: "Phrase négative + nom indénombrable",
+          sentence: "He didn't eat ___ food at the party.",
+          options: ["many", "a few", "much", "most"],
+          answer: "much",
+          explain: "Phrase négative + « food » (indénombrable) → much (**)."
+        },
+        {
+          clue: "Précédé de 'too' + nom indénombrable",
+          sentence: "I ate too ___ food, my stomach hurts!",
+          options: ["many", "much", "a few", "lots of"],
+          answer: "much",
+          explain: "Après « too » et devant « food » (indénombrable) → much (**)."
+        },
+        {
+          clue: "Nom dénombrable pluriel + grande quantité (la plupart)",
+          sentence: "___ spectators loved the final match.",
+          options: ["Most", "Much", "A little", "Any"],
+          answer: "Most",
+          explain: "Devant un nom dénombrable pluriel pour dire « la plupart de » → most."
+        },
+        {
+          clue: "Nom indénombrable + grande quantité (affirmative)",
+          sentence: "Drink ___ water when it is hot outside.",
+          options: ["many", "a few", "a lot of", "most"],
+          answer: "a lot of",
+          explain: "Phrase affirmative + « water » (indénombrable) → a lot of."
+        },
+        {
+          clue: "Nom dénombrable pluriel + quantité indéterminée",
+          sentence: "We bought ___ costumes for the carnival.",
+          options: ["some", "much", "a little", "too much"],
+          answer: "some",
+          explain: "Quantité indéterminée devant « costumes » → some."
+        },
+        {
+          clue: "Nom indénombrable + quantité indéterminée",
+          sentence: "___ people are waiting near the entrance.",
+          options: ["A little", "Much", "Some", "Too much"],
+          answer: "Some",
+          explain: "Dans la leçon, « some people » exprime une quantité indéterminée."
+        },
+        {
+          clue: "Grande quantité (pour insister) + indénombrable",
+          sentence: "They prepared ___ rice for the festival!",
+          options: ["a few", "tons of", "many", "most"],
+          answer: "tons of",
+          explain: "Pour insister sur une très grande quantité devant « rice » → tons of."
+        },
+        {
+          clue: "Nom dénombrable pluriel + grande quantité",
+          sentence: "The museum welcomes ___ visitors on Sundays.",
+          options: ["a little", "much", "lots of", "too much"],
+          answer: "lots of",
+          explain: "« visitors » est dénombrable pluriel + grande quantité → lots of."
+        },
+        {
+          clue: "Précédé de 'so' + nom indénombrable",
+          sentence: "Why is there so ___ water on the floor?",
+          options: ["many", "much", "a few", "some"],
+          answer: "much",
+          explain: "Précédé de « so » + « water » (indénombrable) → much (**)."
+        }
+      ];
+
+      let qIndex = 0;
+      let qScore = 0;
+      let answered = false;
+
+      const quizCounter = document.getElementById("quiz-counter");
+      const quizProgress = document.getElementById("quiz-progress");
+      const quizScoreEl = document.getElementById("quiz-score");
+      const quizClue = document.getElementById("quiz-clue");
+      const quizSentence = document.getElementById("quiz-sentence");
+      const quizOptions = document.getElementById("quiz-options");
+      const quizFeedbackBar = document.getElementById("quiz-feedback-bar");
+      const quizFeedbackText = document.getElementById("quiz-feedback-text");
+      const quizNextBtn = document.getElementById("quiz-next-btn");
+      const quizBody = document.getElementById("quiz-body");
+      const quizEnd = document.getElementById("quiz-end");
+
+      function renderQuestion() {
+        answered = false;
+        const q = quizQuestions[qIndex];
+        quizCounter.textContent = `Question ${qIndex + 1} / ${quizQuestions.length}`;
+        quizProgress.style.width = `${((qIndex) / quizQuestions.length) * 100}%`;
+        quizScoreEl.textContent = `Score : ${qScore}`;
+        quizClue.textContent = `Indice : ${q.clue}`;
+        quizSentence.innerHTML = q.sentence.replace("___", `<span class="blank-slot" id="active-blank">...</span>`);
+
+        quizFeedbackBar.className = "quiz-feedback-bar";
+        quizFeedbackText.textContent = "Choisis la bonne réponse pour compléter la phrase.";
+        quizNextBtn.style.display = "none";
+
+        quizOptions.innerHTML = "";
+        q.options.forEach(opt => {
+          const btn = document.createElement("button");
+          btn.className = "opt-btn";
+          btn.textContent = opt;
+          btn.addEventListener("click", () => handleAnswer(opt, btn));
+          quizOptions.appendChild(btn);
+        });
+      }
+
+      function handleAnswer(selected, btnEl) {
+        if (answered) return;
+        answered = true;
+        const q = quizQuestions[qIndex];
+        const blank = document.getElementById("active-blank");
+        const isOk = selected === q.answer;
+
+        document.querySelectorAll(".opt-btn").forEach(b => {
+          b.disabled = true;
+          if (b.textContent === q.answer) b.classList.add("is-correct");
+        });
+
+        blank.textContent = selected;
+        if (isOk) {
+          qScore++;
+          blank.classList.add("filled-ok");
+          quizFeedbackBar.className = "quiz-feedback-bar ok";
+          quizFeedbackText.textContent = `✔️ Bravo ! ${q.explain}`;
+        } else {
+          btnEl.classList.add("is-wrong");
+          blank.classList.add("filled-err");
+          quizFeedbackBar.className = "quiz-feedback-bar err";
+          quizFeedbackText.textContent = `❌ Pas tout à fait (${q.answer}). ${q.explain}`;
+        }
+
+        quizScoreEl.textContent = `Score : ${qScore}`;
+        quizNextBtn.textContent = qIndex < quizQuestions.length - 1 ? "Suivant ➜" : "Voir le score 🏆";
+        quizNextBtn.style.display = "inline-flex";
+      }
+
+      quizNextBtn.addEventListener("click", () => {
+        if (qIndex < quizQuestions.length - 1) {
+          qIndex++;
+          renderQuestion();
+        } else {
+          showQuizEnd();
+        }
+      });
+
+      function showQuizEnd() {
+        quizProgress.style.width = "100%";
+        quizBody.style.display = "none";
+        quizFeedbackBar.style.display = "none";
+        quizEnd.style.display = "flex";
+        document.getElementById("final-score-circle").textContent = `${qScore}/${quizQuestions.length}`;
+        const title = document.getElementById("final-title");
+        const msg = document.getElementById("final-message");
+
+        if (qScore >= 10) {
+          title.textContent = "Excellent travail ! 🌟";
+          msg.textContent = "Tu maîtrises parfaitement les quantifieurs dénombrables et indénombrables.";
+        } else if (qScore >= 7) {
+          title.textContent = "Très bien ! 👍";
+          msg.textContent = "Encore un petit effort sur la règle de « much** » et ce sera parfait.";
+        } else {
+          title.textContent = "Continue de t'entraîner ! 💪";
+          msg.textContent = "N'hésite pas à refaire l'exercice de tri puis à recommencer le quiz.";
+        }
+      }
+
+      function restartQuiz() {
+        qIndex = 0;
+        qScore = 0;
+        quizBody.style.display = "flex";
+        quizFeedbackBar.style.display = "flex";
+        quizEnd.style.display = "none";
+        renderQuestion();
+      }
+
+      document.getElementById("quiz-restart-btn").addEventListener("click", restartQuiz);
+      document.getElementById("quiz-to-trans-btn").addEventListener("click", () => switchTab("trans"));
+
+      renderQuestion();
+
+      /* =========================================================
+         5. VUE 3 : TRADUCTION (A1+ / A2 — 10 PHRASES)
+         ========================================================= */
+      const transQuestions = [
+        {
+          fr: "Il y a beaucoup de touristes.",
+          hints: "there are • tourist (pluriel) • many / a lot of / lots of",
+          answers: [
+            "there are many tourists",
+            "there are a lot of tourists",
+            "there are lots of tourists",
+            "there are tons of tourists"
+          ],
+          model: "There are many tourists. (ou : a lot of / lots of tourists)"
+        },
+        {
+          fr: "Je voudrais un peu d'eau.",
+          hints: "I would like / I'd like • water • a little",
+          answers: [
+            "i would like a little water",
+            "i'd like a little water"
+          ],
+          model: "I would like a little water. (ou : I'd like a little water.)"
+        },
+        {
+          fr: "Elle a quelques amis.",
+          hints: "she has • friend (pluriel) • a few",
+          answers: [
+            "she has a few friends",
+            "she has got a few friends",
+            "she's got a few friends"
+          ],
+          model: "She has a few friends."
+        },
+        {
+          fr: "Il n'y a pas beaucoup de nourriture.",
+          hints: "there isn't / there is not • food • much",
+          answers: [
+            "there isn't much food",
+            "there is not much food"
+          ],
+          model: "There isn't much food."
+        },
+        {
+          fr: "Nous avons mangé beaucoup de riz.",
+          hints: "we ate • rice • a lot of / tons of",
+          answers: [
+            "we ate a lot of rice",
+            "we ate lots of rice",
+            "we ate tons of rice"
+          ],
+          model: "We ate a lot of rice. (ou : tons of rice)"
+        },
+        {
+          fr: "J'ai acheté quelques épices.",
+          hints: "I bought • spice (pluriel) • a few",
+          answers: [
+            "i bought a few spices"
+          ],
+          model: "I bought a few spices."
+        },
+        {
+          fr: "Il y a des gens dans la rue.",
+          hints: "there are • people • in the street • some",
+          answers: [
+            "there are some people in the street"
+          ],
+          model: "There are some people in the street."
+        },
+        {
+          fr: "La plupart des spectateurs sont contents.",
+          hints: "most • spectators • are happy",
+          answers: [
+            "most spectators are happy",
+            "most of the spectators are happy"
+          ],
+          model: "Most spectators are happy."
+        },
+        {
+          fr: "J'ai trop de devoirs.",
+          hints: "I have • too much • homework (indénombrable)",
+          answers: [
+            "i have too much homework",
+            "i've got too much homework",
+            "i have got too much homework"
+          ],
+          model: "I have too much homework."
+        },
+        {
+          fr: "Elle a pris quelques photos.",
+          hints: "she took • photo (pluriel) • a few",
+          answers: [
+            "she took a few photos",
+            "she took a few pictures"
+          ],
+          model: "She took a few photos."
+        }
+      ];
+
+      let tIndex = 0;
+      let tScore = 0;
+      let tChecked = false;
+      let tRevealed = false;
+
+      const transCounter = document.getElementById("trans-counter");
+      const transProgress = document.getElementById("trans-progress");
+      const transScoreEl = document.getElementById("trans-score");
+      const transFrSentence = document.getElementById("trans-fr-sentence");
+      const transHintBtn = document.getElementById("trans-hint-btn");
+      const transHintBox = document.getElementById("trans-hint-box");
+      const transInput = document.getElementById("trans-input");
+      const transCheckBtn = document.getElementById("trans-check-btn");
+      const transSpeakBtn = document.getElementById("trans-speak-btn");
+      const transRevealBtn = document.getElementById("trans-reveal-btn");
+      const transVoiceBtn = document.getElementById("trans-voice-btn");
+      const transExpected = document.getElementById("trans-expected");
+      const transFeedbackBar = document.getElementById("trans-feedback-bar");
+      const transFeedbackText = document.getElementById("trans-feedback-text");
+      const transNextBtn = document.getElementById("trans-next-btn");
+      const transBody = document.getElementById("trans-body");
+      const transEnd = document.getElementById("trans-end");
+
+      function normalizeAnswer(str) {
+        return str
+          .toLowerCase()
+          .trim()
+          .replace(/[’‘]/g, "'")
+          .replace(/[.!?,;:]+$/g, "")
+          .replace(/\s+/g, " ");
+      }
+
+      function renderTransQuestion() {
+        tChecked = false;
+        tRevealed = false;
+        const q = transQuestions[tIndex];
+
+        transCounter.textContent = `Phrase ${tIndex + 1} / ${transQuestions.length}`;
+        transProgress.style.width = `${(tIndex / transQuestions.length) * 100}%`;
+        transScoreEl.textContent = `Score : ${tScore}`;
+        transFrSentence.textContent = q.fr;
+
+        transHintBox.textContent = `Indices : ${q.hints}`;
+        transHintBox.classList.remove("open");
+        transHintBtn.textContent = "💡 Voir les indices";
+
+        transInput.value = "";
+        transInput.className = "trans-input";
+        transInput.disabled = false;
+        transCheckBtn.disabled = false;
+
+        transExpected.textContent = "";
+        transExpected.classList.remove("visible");
+
+        transFeedbackBar.className = "quiz-feedback-bar";
+        transFeedbackText.textContent = "Saisis ta traduction puis clique sur « Vérifier » (ou appuie sur Entrée).";
+        transNextBtn.style.display = "none";
+
+        setTimeout(() => transInput.focus(), 50);
+      }
+
+      transHintBtn.addEventListener("click", () => {
+        const isOpen = transHintBox.classList.toggle("open");
+        transHintBtn.textContent = isOpen ? "🙈 Masquer les indices" : "💡 Voir les indices";
+      });
+
+      transVoiceBtn.addEventListener("click", () => {
+        currentLang = currentLang === "en-GB" ? "en-US" : "en-GB";
+        transVoiceBtn.textContent = `Accent : ${currentLang}`;
+      });
+
+      transSpeakBtn.addEventListener("click", () => {
+        const q = transQuestions[tIndex];
+        speakText(q.answers[0]);
+      });
+
+      transRevealBtn.addEventListener("click", () => {
+        const q = transQuestions[tIndex];
+        tRevealed = true;
+        transExpected.textContent = `Réponse attendue : ${q.model}`;
+        transExpected.classList.add("visible");
+        transNextBtn.textContent = tIndex < transQuestions.length - 1 ? "Suivant ➜" : "Voir le score 🏆";
+        transNextBtn.style.display = "inline-flex";
+      });
+
+      function checkTranslation() {
+        if (tChecked) return;
+        const userVal = normalizeAnswer(transInput.value);
+        if (!userVal) {
+          transFeedbackBar.className = "quiz-feedback-bar err";
+          transFeedbackText.textContent = "Écris d'abord une phrase en anglais avant de vérifier.";
+          return;
+        }
+
+        const q = transQuestions[tIndex];
+        const isCorrect = q.answers.map(normalizeAnswer).includes(userVal);
+
+        tChecked = true;
+        transInput.disabled = true;
+        transCheckBtn.disabled = true;
+
+        if (isCorrect) {
+          if (!tRevealed) tScore++;
+          transInput.classList.add("is-ok");
+          transFeedbackBar.className = "quiz-feedback-bar ok";
+          transFeedbackText.textContent = tRevealed
+            ? `✔️ Correct ! (Point non compté car la réponse avait été affichée)`
+            : `✔️ Excellent ! Traduction validée.`;
+        } else {
+          transInput.classList.add("is-err");
+          transFeedbackBar.className = "quiz-feedback-bar err";
+          transFeedbackText.textContent = `❌ Pas tout à fait. Regarde la réponse attendue ci-dessus.`;
+        }
+
+        transExpected.textContent = `Réponse modèle : ${q.model}`;
+        transExpected.classList.add("visible");
+        transScoreEl.textContent = `Score : ${tScore}`;
+        transNextBtn.textContent = tIndex < transQuestions.length - 1 ? "Suivant ➜" : "Voir le score 🏆";
+        transNextBtn.style.display = "inline-flex";
+      }
+
+      transCheckBtn.addEventListener("click", checkTranslation);
+      transInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          if (tChecked) {
+            transNextBtn.click();
+          } else {
+            checkTranslation();
+          }
+        }
+      });
+
+      transNextBtn.addEventListener("click", () => {
+        if (tIndex < transQuestions.length - 1) {
+          tIndex++;
+          renderTransQuestion();
+        } else {
+          showTransEnd();
+        }
+      });
+
+      function showTransEnd() {
+        transProgress.style.width = "100%";
+        transBody.style.display = "none";
+        transFeedbackBar.style.display = "none";
+        transEnd.style.display = "flex";
+        document.getElementById("trans-final-circle").textContent = `${tScore}/${transQuestions.length}`;
+        const title = document.getElementById("trans-final-title");
+        const msg = document.getElementById("trans-final-message");
+
+        if (tScore >= 8) {
+          title.textContent = "Excellent travail ! 🌟";
+          msg.textContent = "Tu traduis très bien les quantifieurs en anglais (niveau A1+ / A2).";
+        } else if (tScore >= 5) {
+          title.textContent = "Bien joué ! 👍";
+          msg.textContent = "Tu es sur la bonne voie. Réessaie pour perfectionner les phrases avec « much » et « a few / a little ».";
+        } else {
+          title.textContent = "Continue de t'entraîner ! 💪";
+          msg.textContent = "Utilise le bouton « Voir les indices » pour t'aider sur le vocabulaire.";
+        }
+      }
+
+      function restartTrans() {
+        tIndex = 0;
+        tScore = 0;
+        transBody.style.display = "flex";
+        transFeedbackBar.style.display = "flex";
+        transEnd.style.display = "none";
+        renderTransQuestion();
+      }
+
+      document.getElementById("trans-restart-btn").addEventListener("click", restartTrans);
+      document.getElementById("trans-to-sort-btn").addEventListener("click", () => switchTab("sort"));
+
+      renderTransQuestion();
+    })();
+  </script>
+</body>
+</html>
